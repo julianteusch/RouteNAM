@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "routenam"
+version = "1.0.0"
+description = "RouteNAM: source-attributed additive probabilistic forecasting on dynamic graphs"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "scipy>=1.10",
+    "torch>=2.2",
+    "torchvision>=0.17",
+    "pyproj>=3.6",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+# Public-data acquisition and graph building (trip files, OSM/GTFS context, weather).
+data = [
+    "pyarrow>=14",
+    "geopandas>=1.0",
+    "shapely>=2.0",
+    "osmnx>=2.0",
+    "meteostat>=1.6,<2",
+]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "scripts"]
