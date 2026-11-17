@@ -2,17 +2,18 @@
 
 RouteNAM is a probabilistic forecaster for dynamic graphs whose explanation is part of its computation.
 It forecasts the next value at every node (for example, next-hour pickups per city zone) as a full
-predictive distribution. Each forecast is built from a few learned scalar *concepts*. Every concept
+forecast distribution. Each forecast is built from a few learned scalar *concepts*. Every concept
 
 1. chooses, with explicit probabilities, among encoded past states of the graph (the *source choice*),
 2. condenses this choice into one uncertain number (a Gaussian mixture whose weights are the source
    probabilities), and
-3. passes this number through one effect curve per distribution parameter (for example mean, size,
+3. passes this number through one shape function per distribution parameter (for example mean, size,
    and zero-inflation probability of a count distribution).
 
-The effects are added on the link scale, so the *local report* of each forecast (source probabilities,
-signed effects per parameter, lag and persistence terms, aleatoric and epistemic uncertainty) adds up
-exactly to the model's link-scale predictors.
+The effects are added on the link scale. The *local report* of each forecast lists the source probabilities,
+the zero-anchored effects per parameter, the lag correction and persistence term, and the aleatoric and
+epistemic uncertainty; in the posterior-mean forward pass, its link-scale terms add up exactly to the
+model's link-scale predictors.
 
 This repository contains the model, the training pipeline, the local-report generator, the public-data
 pipelines, the synthetic ground-truth benchmark, and the exact configurations of the paper's main fits.
@@ -60,7 +61,7 @@ with this repository. By default, raw files go to `data/.../raw` and graph artif
 | UCI Electricity | `uci_electricity` | – | `configs/uci_electricity.sh` |
 | OPSD Renewables | `opsd_renewables` | – | `configs/opsd_renewables.sh` |
 
-**Mobility OD datasets** (January–March 2024, hourly bins, 1-km cells or taxi zones). Three steps produce
+**Mobility OD datasets** (January–March 2024, hourly time steps, 1-km cells or taxi zones). Three steps produce
 the training input `*_odgraph_context_spatial.npz`:
 
 ```bash
@@ -103,8 +104,8 @@ Main fields of `result.csv`:
 
 | Field | Meaning |
 |---|---|
-| `nll`, `crps` | Posterior-predictive scores: Monte Carlo over 64 joint draws of sources, concepts, and weights, on 128 evenly spaced test windows |
-| `conditional_nll`, `conditional_crps` | Scores of the posterior-mean forward pass (posterior-mean weights, concept means) |
+| `nll`, `crps` | Posterior-predictive scores: Monte Carlo over 64 joint draws of latent routes, concepts, and weights, on 128 evenly spaced test windows |
+| `conditional_nll`, `conditional_crps` | Posterior-mean scores: conditional distribution of the posterior-mean forward pass (posterior-mean weights, concept means) |
 | `mae`, `r2` | Point accuracy of the posterior-mean forward pass |
 
 ## Local report of a forecast
@@ -114,9 +115,9 @@ python scripts/generate_od_graphbeam_case_study.py --checkpoint results/jerseyci
 ```
 
 The script selects a test case (or uses `--start_bin` and `--target_node`) and writes the local report
-to `results/local_report/`: figure panels for the source probabilities, effect curves, and the exact
+to `results/local_report/`: figure panels for the source probabilities, shape functions, and the exact
 link-scale decomposition, and a summary CSV with the predictive interval, aleatoric and epistemic
-uncertainty, and lag and persistence terms.
+uncertainty, lag correction, and persistence term.
 
 ## Synthetic ground-truth benchmark
 
@@ -150,7 +151,7 @@ paper and stops if they differ.
 | Path | Content |
 |---|---|
 | `src/routenam/models/st_graphbeam_bn.py` | RouteNAM (`STGraphBEAMBN`, alias `routenam.models.RouteNAM`) |
-| `src/routenam/models/st_graphbeam.py` | Graph encoder, Bayesian layers, deterministic-attention variant (`STGraphBEAM`, alias `RouteNAMBase`) |
+| `src/routenam/models/st_graphbeam.py` | Graph encoder, variational layers, deterministic-attention variant (`STGraphBEAM`, alias `RouteNAMBase`) |
 | `src/routenam/data/od_graph.py`, `sensor_graph.py` | Graph stores that build history windows from artifacts |
 | `src/routenam/data/public_mobility.py`, `contextual_sensor_networks.py` | Download and graph building |
 | `src/routenam/data/spatial_context.py`, `gtfs_feeds.py` | OpenStreetMap and GTFS context features |
@@ -163,6 +164,19 @@ paper and stops if they differ.
 
 Internal names: *ST-GraphBEAM-BN* and model variant `bn` denote RouteNAM; model variant `graphbeam`
 denotes RouteNAM-Base.
+
+## Citation
+
+```bibtex
+@inproceedings{teusch2027routenam,
+  title     = {{RouteNAM}: Source-Attributed Additive Probabilistic Forecasting on Dynamic Graphs},
+  author    = {Teusch, Julian and Schleibaum, S{\"o}ren and Sester, Monika and Hartmann, Sven},
+  booktitle = {Proceedings of the 33rd ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD '27)},
+  publisher = {ACM},
+  year      = {2027},
+  doi       = {}
+}
+```
 
 ## License
 
